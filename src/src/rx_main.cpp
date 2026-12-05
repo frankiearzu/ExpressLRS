@@ -28,6 +28,9 @@
 #include "rx-serial/SerialSmartAudio.h"
 #include "rx-serial/SerialDisplayport.h"
 #include "rx-serial/SerialGPS.h"
+#if defined(PLATFORM_ESP8266)
+#include "rx-serial/devMpu6050.h"
+#endif
 
 #include "devAnalogVbat.h"
 #include "devBaro.h"
@@ -88,6 +91,9 @@ device_affinity_t ui_devices[] = {
   {&AnalogVbat_device, 0},
   {&ServoOut_device, 1},
   {&Baro_device, 0}, // must come after AnalogVbat_device to slow updates
+#if defined(PLATFORM_ESP8266)
+  {&Mpu6050_device, 0},
+#endif
 #if defined(PLATFORM_ESP32) && !defined(PLATFORM_ESP32_C3)
   {&VTxSPI_device, 0},
   {&MSPVTx_device, 0}, // dependency on VTxSPI_device

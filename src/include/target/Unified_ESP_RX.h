@@ -72,6 +72,7 @@
 // I2C
 #define GPIO_PIN_SCL hardware_pin(HARDWARE_i2c_scl)
 #define GPIO_PIN_SDA hardware_pin(HARDWARE_i2c_sda)
+#define OPT_HAS_GSENSOR_MPU6050 hardware_flag(HARDWARE_gsensor_mpu6050)
 
 // PWM
 #define GPIO_PIN_PWM_OUTPUTS hardware_i16_array(HARDWARE_pwm_outputs)

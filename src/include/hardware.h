@@ -124,6 +124,7 @@ typedef enum {
     HARDWARE_misc_fan_speeds,
     HARDWARE_misc_fan_speeds_count,
     HARDWARE_gsensor_stk8xxx,
+    HARDWARE_gsensor_mpu6050,
     HARDWARE_thermal_lm75a,
 
     // PWM

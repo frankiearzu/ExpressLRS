@@ -116,6 +116,7 @@ typedef enum {
     X(HARDWARE_misc_fan_speeds, "misc_fan_speeds", ARRAY) \
     X(HARDWARE_misc_fan_speeds_count, "misc_fan_speeds", COUNT) \
     X(HARDWARE_gsensor_stk8xxx, "gsensor_stk8xxx", BOOL) \
+    X(HARDWARE_gsensor_mpu6050, "gsensor_mpu6050", BOOL) \
     X(HARDWARE_thermal_lm75a, "thermal_lm75a", BOOL) \
     X(HARDWARE_pwm_outputs, "pwm_outputs", ARRAY) \
     X(HARDWARE_pwm_outputs_count, "pwm_outputs", COUNT) \

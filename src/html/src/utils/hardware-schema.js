@@ -1118,6 +1118,32 @@ const HARDWARE_SCHEMA = [
         ]
     },
     /* /FEATURE: NOT IS_8285 */
+    /* FEATURE: IS_8285 */
+    {
+        title: 'I2C & Sensors', rows: [
+            {
+                id: 'i2c_scl',
+                label: 'SCL pin',
+                type: 'uint',
+                icon: 'output',
+                desc: 'I2C clock pin used to communicate with I2C devices'
+            },
+            {
+                id: 'i2c_sda',
+                label: 'SDA pin',
+                type: 'uint',
+                icon: 'input-output',
+                desc: 'I2C data pin used to communicate with I2C devices'
+            },
+            {
+                id: 'gsensor_mpu6050',
+                label: 'Has MPU-6050 IMU',
+                type: 'checkbox',
+                desc: 'Checked if an MPU-6050 is connected to the I2C bus'
+            },
+        ]
+    },
+    /* /FEATURE: IS_8285 */
     /* /FEATURE: NOT IS_TX */
 ]
 
