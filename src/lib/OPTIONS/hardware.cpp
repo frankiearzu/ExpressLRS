@@ -166,14 +166,14 @@ typedef enum {
     X(HARDWARE_vtx_amp_vpd_100mW, "vtx_amp_vpd_100mW", ARRAY) \
     X(HARDWARE_vtx_amp_pwm_25mW, "vtx_amp_pwm_25mW", ARRAY) \
     X(HARDWARE_vtx_amp_pwm_100mW, "vtx_amp_pwm_100mW", ARRAY) \
-    X{HARDWARE_spi_sck, "spi_sck", INT} \        
-    X{HARDWARE_spi_mosi, "spi_mosi", INT} \
-    X{HARDWARE_spi_miso, "spi_miso", INT} \
-    X{HARDWARE_gyro_type, "gyro_type", INT} \
-    X{HARDWARE_gyro_nss, "gyro_nss", INT} \
-    X{HARDWARE_gyro_int, "gyro_int", INT} \
-    X{HARDWARE_gyro_scl, "gyro_scl", INT} \
-    X{HARDWARE_gyro_sda, "gyro_sda", INT}
+    X(HARDWARE_spi_sck, "spi_sck", INT) \        
+    X(HARDWARE_spi_mosi, "spi_mosi", INT) \
+    X(HARDWARE_spi_miso, "spi_miso", INT) \
+    X(HARDWARE_gyro_type, "gyro_type", INT) \
+    X(HARDWARE_gyro_nss, "gyro_nss", INT) \
+    X(HARDWARE_gyro_int, "gyro_int", INT) \
+    X(HARDWARE_gyro_scl, "gyro_scl", INT) \
+    X(HARDWARE_gyro_sda, "gyro_sda", INT)
 
 #define X(pos, str, typ) static const char name_##pos[] PROGMEM = str;
 HARDWARE_FIELDS(X)

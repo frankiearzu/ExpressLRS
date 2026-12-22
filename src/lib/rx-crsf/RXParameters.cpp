@@ -1649,7 +1649,7 @@ void RXEndpoint::registerParameters()
     registerParameter(&luaTargetSysId, [](propertiesCommon *item, uint8_t arg) {
         config.SetTargetSysId((uint8_t)arg);
     });
-  }
+  
 
   if (POWERMGNT::getMinPower() != POWERMGNT::getMaxPower())
   {
@@ -1667,24 +1667,6 @@ void RXEndpoint::registerParameters()
     config.SetTeamracePosition(arg);
   }, luaTeamraceFolder.common.id);
 
-  if (OPT_HAS_SERVO_OUTPUT)
-  {
-    luaMappingChannelOut.properties.u.max = std::min<int>(GPIO_PIN_PWM_OUTPUTS_COUNT, PWM_MAX_CHANNELS);
-    luaparamMappingChannelOut(&luaMappingOutputMode.common, luaMappingChannelOut.properties.u.value);
-    registerParameter(&luaMappingFolder);
-    registerParameter(&luaMappingChannelOut, [&](propertiesCommon* item, uint8_t arg) {
-        luaparamMappingChannelOut(item, arg);
-    }, luaMappingFolder.common.id);
-    registerParameter(&luaMappingChannelIn, &luaparamMappingChannelIn, luaMappingFolder.common.id);
-    registerParameter(&luaMappingOutputMode, &luaparamMappingOutputMode, luaMappingFolder.common.id);
-    registerParameter(&luaMappingInverted, &luaparamMappingInverted, luaMappingFolder.common.id);
-    registerParameter(&luaMappingStretch, &luaparamMappingStretch, luaMappingFolder.common.id);
-    registerParameter(&luaMappingFailsafeMode, &luaparamMappingFailsafeMode, luaMappingFolder.common.id);
-    registerParameter(&luaMappingFailsafePos, &luaparamMappingFailsafePos, luaMappingFolder.common.id);
-    registerParameter(&luaSetFailsafe, [&](propertiesCommon* item, uint8_t arg) {
-        luaparamSetFailsafe(item, arg);
-    });
-
     if (GPIO_PIN_ANT_CTRL != UNDEF_PIN)
     {
         registerParameter(&luaAntennaMode, [](propertiesCommon *item, uint8_t arg) {
@@ -1699,41 +1681,33 @@ void RXEndpoint::registerParameters()
         });
     }
 
-    if (POWERMGNT::getMinPower() != POWERMGNT::getMaxPower())
-    {
-        filterOptions(&luaTlmPower, POWERMGNT::getMinPower(), POWERMGNT::getMaxPower(), strPowerLevels);
-        strcat(strPowerLevels, ";MatchTX ");
-        registerParameter(&luaTlmPower, &luaparamSetPower);
-    }
 
-    // Teamrace
-    registerParameter(&luaTeamraceFolder);
-    registerParameter(&luaTeamraceChannel, [](propertiesCommon *item, uint8_t arg) { config.SetTeamraceChannel(arg + AUX2); }, luaTeamraceFolder.common.id);
-    registerParameter(&luaTeamracePosition, [](propertiesCommon *item, uint8_t arg) { config.SetTeamracePosition(arg); }, luaTeamraceFolder.common.id);
 
-    if (OPT_HAS_SERVO_OUTPUT)
-    {
-        luaparamMappingChannelOut(&luaMappingOutputMode.common, luaMappingChannelOut.properties.u.value);
-        registerParameter(&luaMappingFolder);
-        registerParameter(&luaMappingChannelOut,
-            [&](propertiesCommon *item, uint8_t arg) {
-                luaparamMappingChannelOut(item, arg);
+  if (OPT_HAS_SERVO_OUTPUT)
+  {
+    luaMappingChannelOut.properties.u.max = std::min<int>(GPIO_PIN_PWM_OUTPUTS_COUNT, PWM_MAX_CHANNELS);
+    luaparamMappingChannelOut(&luaMappingOutputMode.common, luaMappingChannelOut.properties.u.value);
+    registerParameter(&luaMappingFolder);
+    registerParameter(&luaMappingChannelOut, [&](propertiesCommon* item, uint8_t arg) {
+        luaparamMappingChannelOut(item, arg);
 #if defined(PLATFORM_ESP32)
-                // Update Gyro limits when Output channel changes
-                const rx_config_pwm_limits_t *limits = gyroConfig->GetPwmChannelLimits(luaMappingChannelOut.properties.u.value - 1);
-                setUint16Value(&luaMappingChannelLimitMin, (uint16_t)limits->val.min);
-                setUint16Value(&luaMappingChannelLimitMax, (uint16_t)limits->val.max);
-                setUint16Value(&luaMappingChannelCenter, (uint16_t)limits->val.mid);
+        // Update Gyro limits when Output channel changes
+        const rx_config_pwm_limits_t *limits = gyroConfig->GetPwmChannelLimits(luaMappingChannelOut.properties.u.value - 1);
+        setUint16Value(&luaMappingChannelLimitMin, (uint16_t)limits->val.min);
+        setUint16Value(&luaMappingChannelLimitMax, (uint16_t)limits->val.max);
+        setUint16Value(&luaMappingChannelCenter, (uint16_t)limits->val.mid);
 #endif
-            },
-            luaMappingFolder.common.id
-        );
-        registerParameter(&luaMappingChannelIn, &luaparamMappingChannelIn, luaMappingFolder.common.id);
-        registerParameter(&luaMappingOutputMode, &luaparamMappingOutputMode, luaMappingFolder.common.id);
-        registerParameter(&luaMappingInverted, &luaparamMappingInverted, luaMappingFolder.common.id);
-        registerParameter(&luaSetFailsafe, [&](propertiesCommon *item, uint8_t arg) {
-            luaparamSetFailsafe(item, arg);
-        });
+    }, luaMappingFolder.common.id);
+    registerParameter(&luaMappingChannelIn, &luaparamMappingChannelIn, luaMappingFolder.common.id);
+    registerParameter(&luaMappingOutputMode, &luaparamMappingOutputMode, luaMappingFolder.common.id);
+    registerParameter(&luaMappingInverted, &luaparamMappingInverted, luaMappingFolder.common.id);
+    registerParameter(&luaMappingStretch, &luaparamMappingStretch, luaMappingFolder.common.id);
+    registerParameter(&luaMappingFailsafeMode, &luaparamMappingFailsafeMode, luaMappingFolder.common.id);
+    registerParameter(&luaMappingFailsafePos, &luaparamMappingFailsafePos, luaMappingFolder.common.id);
+    registerParameter(&luaSetFailsafe, [&](propertiesCommon* item, uint8_t arg) {
+        luaparamSetFailsafe(item, arg);
+    });
+  }
 
 #if defined(PLATFORM_ESP32)
         if (OPT_HAS_GYRO && gyroDetected())
@@ -1927,7 +1901,7 @@ void RXEndpoint::registerParameters()
             DBGLN("RxPratameters.registerParameters(): GYRO LUA Done");
         } // OPT_HAS_GYRO
 #endif
-    }
+    
 
     registerParameter(&luaBindStorage, [](propertiesCommon *item, uint8_t arg) {
         config.SetBindStorage((rx_config_bindstorage_t)arg);
