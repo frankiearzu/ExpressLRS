@@ -66,8 +66,9 @@ uint32_t format_gps_status(uint8_t fix_type, int32_t alt_msl_mm, uint16_t eph, u
  * Adapted from Ardupilot's AP_Frsky_SPort_Passthrough::calc_batt()
  * This is the content of the 0x5003 BATT1 value.
  * -1 on current values indicate invalid thus fields are kept 0
+ * voltage saturates at 51.1v
  */
-uint32_t format_batt1(uint16_t voltage_mv, int16_t current_ca, int32_t current_consumed);
+uint32_t format_batt1(uint32_t voltage_mv, int16_t current_ca, int32_t current_consumed);
 
 /*
  * Adapted from Ardupilot's AP_Frsky_SPort_Passthrough::calc_home()
@@ -84,15 +85,22 @@ uint32_t format_velandyaw(float climb_mps, float airspeed_mps, float groundspeed
 /*
  * Adapted from Ardupilot's AP_Frsky_SPort_Passthrough::calc_attiandrng()
  * This is the content of the 0x5006 Attitude and RangeFinder.
- * We don't provide Rangefinder here.
+ * rangefinder_cm is the downward rangefinder distance in cm, or 0 when there
+ * is no rangefinder.
  */
-uint32_t format_attiandrng(float pitch_rad, float roll_rad);
+uint32_t format_attiandrng(float pitch_rad, float roll_rad, int32_t rangefinder_cm);
 
 /*
  * Adapted from Ardupilot's AP_Frsky_SPort_Passthrough::calc_param()
  * This is a (8bit parameter id, 24 bit value)-tuple, content of 0x5007 Param.
  */
 uint32_t format_param(uint8_t param_id, uint32_t param_value);
+
+/*
+ * Adapted from Ardupilot's AP_Frsky_SPort_Passthrough::calc_rpm()
+ * This is the content of the 0x500A RPM value.
+ */
+uint32_t format_rpm(float rpm1, float rpm2);
 
 /*
  * Adapted from Ardupilot's AP_Frsky_SPort_Passthrough::calc_terrain()
@@ -105,4 +113,10 @@ uint32_t format_terrain(uint32_t altitude_terrain);
  * This is the content of the 0x500B terrain.
  */
 uint32_t format_waypoint(uint8_t heading, uint16_t distance, uint16_t number);
+
+/*
+ * Adapted from Ardupilot's AP_Frsky_SPort_Passthrough::calc_wind()
+ * This is the content of the 0x500C wind value.
+ */
+uint32_t format_wind(float direction_deg, float speed_mps);
 

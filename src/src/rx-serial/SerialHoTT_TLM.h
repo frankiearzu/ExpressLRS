@@ -3,6 +3,7 @@
 #if defined(TARGET_RX)
 
 #include "SerialIO.h"
+#include "HalfDuplex.h"
 #include "device.h"
 
 #define PACKED __attribute__((packed))
@@ -274,23 +275,22 @@ enum {
 class SerialHoTT_TLM final : public SerialIO
 {
 public:
-    SerialHoTT_TLM(Stream &out, Stream &in, int8_t serial1TXpin = UNDEF_PIN);
+    // halfDuplexPin: the TX pin of UART uartNum, used for both directions (ESP32 only, the
+    // ESP8266 needs TX and RX joined externally)
+    SerialHoTT_TLM(Stream &out, Stream &in, int8_t halfDuplexPin, uint8_t uartNum);
     ~SerialHoTT_TLM() override = default;
 
     uint32_t sendRCFrame(bool frameAvailable, bool frameMissed, uint32_t *channelData) override { return DURATION_IMMEDIATELY; };
 
     int getMaxSerialReadSize() override;
-    void sendQueuedData(uint32_t maxBytesToSend) override;
+    void sendQueuedData(uint32_t maxBytesToSend) override { scheduleDevicePolling(millis()); }
 
 private:
 #if defined(PLATFORM_ESP32)
-    int8_t halfDuplexPin;
-    uint8_t UTXDoutIdx;
-    uint8_t URXDinIdx;
+    HalfDuplex halfDuplex;
 #endif
-
-    void setTXMode();
-    void setRXMode();
+    void setTXMode() const;
+    void setRXMode() const;
 
     void processBytes(uint8_t *bytes, u_int16_t size) override;
     void processFrame();

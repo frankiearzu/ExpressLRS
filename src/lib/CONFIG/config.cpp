@@ -167,6 +167,9 @@ static void ModelV7toV8(v7_model_config_t const * const v7, model_config_t * con
 TxConfig::TxConfig() :
     BindphraseConfigurable(), m_model(m_config.model_config)
 {
+#if defined(PLATFORM_ESP8285)
+    m_eeprom.Begin();
+#endif
 }
 
 #if defined(PLATFORM_ESP32)
@@ -708,6 +711,10 @@ TxConfig::SetBackpackTlmMode(uint8_t mode)
 void
 TxConfig::SetButtonActions(uint8_t button, tx_button_color_t *action)
 {
+    if (button >= ARRAY_SIZE(m_config.buttonColors))
+    {
+        return;
+    }
     if (m_config.buttonColors[button].raw != action->raw) {
         m_config.buttonColors[button].raw = action->raw;
         m_modified |= EVENT_CONFIG_BUTTON_CHANGED;
@@ -806,6 +813,11 @@ TxConfig::SetDefaults(bool commit)
 bool
 TxConfig::SetModelId(uint8_t modelId)
 {
+    // The model ID comes from the handset (CRSF model select) or a WiFi import, keep the current model if it is invalid
+    if (modelId >= CONFIG_TX_MODEL_CNT)
+    {
+        return false;
+    }
     model_config_t *newModel = &m_config.model_config[modelId];
     if (newModel != m_model)
     {
@@ -1186,7 +1198,7 @@ RxConfig::SetUID(uint8_t uid[UID_LEN])
     {
         m_config.uid[i] = uid[i];
     }
-    m_modified = EVENT_CONFIG_UID_CHANGED;
+    m_modified |= EVENT_CONFIG_UID_CHANGED;
 }
 
 void
@@ -1197,7 +1209,7 @@ RxConfig::SetPowerOnCounter(uint8_t powerOnCounter)
     if (powerOnCounter == 0)
     {
         erase_power_on_count = true;
-        m_modified = true;
+        m_modified |= true;
     }
     else
     {
@@ -1208,7 +1220,7 @@ RxConfig::SetPowerOnCounter(uint8_t powerOnCounter)
     if (m_config.powerOnCounter != powerOnCounter)
     {
         m_config.powerOnCounter = powerOnCounter;
-        m_modified = EVENT_CONFIG_POWER_COUNT_CHANGED;
+        m_modified |= EVENT_CONFIG_POWER_COUNT_CHANGED;
     }
 #endif
 }
@@ -1219,7 +1231,7 @@ RxConfig::SetModelId(uint8_t modelId)
     if (m_config.modelId != modelId)
     {
         m_config.modelId = modelId;
-        m_modified = EVENT_CONFIG_MODEL_CHANGED;
+        m_modified |= EVENT_CONFIG_MODEL_CHANGED;
     }
 }
 
@@ -1229,7 +1241,7 @@ RxConfig::SetPower(uint8_t power)
     if (m_config.power != power)
     {
         m_config.power = power;
-        m_modified = EVENT_CONFIG_MODEL_CHANGED;
+        m_modified |= EVENT_CONFIG_MODEL_CHANGED;
     }
 }
 
@@ -1242,7 +1254,7 @@ RxConfig::SetAntennaMode(uint8_t antennaMode)
     if (m_config.antennaMode != antennaMode)
     {
         m_config.antennaMode = antennaMode;
-        m_modified = EVENT_CONFIG_MODEL_CHANGED;
+        m_modified |= EVENT_CONFIG_MODEL_CHANGED;
     }
 }
 
@@ -1252,7 +1264,7 @@ RxConfig::SetAntennaGroup(uint8_t antennaGroup)
     if (m_config.antennaGroup != antennaGroup)
     {
         m_config.antennaGroup = antennaGroup;
-        m_modified = EVENT_CONFIG_MODEL_CHANGED;
+        m_modified |= EVENT_CONFIG_MODEL_CHANGED;
     }
 }
 
@@ -1299,10 +1311,23 @@ RxConfig::SetDefaults(bool commit)
                 mode = somSerial1TX;
             }
 #endif
+#if defined(HAS_SERIAL3)
+            else if (GPIO_PIN_PWM_OUTPUTS[ch] == GPIO_PIN_SERIAL2_RX)
+            {
+                mode = somSerial2RX;
+            }
+            else if (GPIO_PIN_PWM_OUTPUTS[ch] == GPIO_PIN_SERIAL2_TX)
+            {
+                mode = somSerial2TX;
+            }
+#endif
         }
-        const uint16_t failsafe = ch == 2 ? US_CHANNEL_VALUE_EXT_MIN - US_CHANNEL_VALUE_MIN :
-                                            US_CHANNEL_VALUE_CENTER - US_CHANNEL_VALUE_MIN; // ch2 is throttle, failsafe it to 880
-        SetPwmChannel(ch, failsafe, ch, false, mode, false);
+        uint16_t failsafeUs = ch == 2 ? US_CHANNEL_VALUE_EXT_MIN : US_CHANNEL_VALUE_CENTER; // ch2 is throttle, failsafe it to 880
+        if (ch < PWM_FAILSAFE_DEFAULTS_COUNT)
+        {
+            failsafeUs = constrain(PWM_FAILSAFE_DEFAULTS[ch], US_CHANNEL_VALUE_MIN, US_CHANNEL_VALUE_MAX);
+        }
+        SetPwmChannel(ch, failsafeUs - US_CHANNEL_VALUE_MIN, ch, false, mode, false);
     }
 
     m_config.teamraceChannel = AUX7; // CH11
@@ -1311,7 +1336,7 @@ RxConfig::SetDefaults(bool commit)
     {
         // Prevent rebinding to the flashed UID on first boot
         m_config.flash_discriminator = firmwareOptions.flash_discriminator;
-        m_modified = EVENT_CONFIG_MODEL_CHANGED;
+        m_modified |= EVENT_CONFIG_MODEL_CHANGED;
         Commit();
     }
 }
@@ -1328,7 +1353,7 @@ RxConfig::SetStorageProvider(ELRS_EEPROM *eeprom)
 void
 RxConfig::SetPwmChannel(uint8_t ch, uint16_t failsafe, uint8_t inputCh, bool inverted, uint8_t mode, uint8_t stretched)
 {
-    if (ch > PWM_MAX_CHANNELS)
+    if (ch >= PWM_MAX_CHANNELS)
         return;
 
     rx_config_pwm_t *pwm = &m_config.pwmChannels[ch];
@@ -1336,19 +1361,19 @@ RxConfig::SetPwmChannel(uint8_t ch, uint16_t failsafe, uint8_t inputCh, bool inv
     newConfig.val.failsafe = failsafe;
     newConfig.val.inputChannel = inputCh;
     newConfig.val.inverted = inverted;
-    newConfig.val.mode = mode;
+    newConfig.setMode(mode);
     newConfig.val.stretched = stretched;
     if (pwm->raw == newConfig.raw)
         return;
 
     pwm->raw = newConfig.raw;
-    m_modified = EVENT_CONFIG_PWM_CHANGE;
+    m_modified |= EVENT_CONFIG_PWM_CHANGE;
 }
 
 void
 RxConfig::SetPwmChannelRaw(uint8_t ch, uint32_t raw)
 {
-    if (ch > PWM_MAX_CHANNELS)
+    if (ch >= PWM_MAX_CHANNELS)
         return;
 
     rx_config_pwm_t *pwm = &m_config.pwmChannels[ch];
@@ -1356,7 +1381,7 @@ RxConfig::SetPwmChannelRaw(uint8_t ch, uint32_t raw)
         return;
 
     pwm->raw = raw;
-    m_modified = EVENT_CONFIG_PWM_CHANGE;
+    m_modified |= EVENT_CONFIG_PWM_CHANGE;
 }
 
 void
@@ -1365,7 +1390,7 @@ RxConfig::SetForceTlmOff(bool forceTlmOff)
     if (m_config.forceTlmOff != forceTlmOff)
     {
         m_config.forceTlmOff = forceTlmOff;
-        m_modified = EVENT_CONFIG_MODEL_CHANGED;
+        m_modified |= EVENT_CONFIG_MODEL_CHANGED;
     }
 }
 
@@ -1375,7 +1400,7 @@ RxConfig::SetRateInitialIdx(uint8_t rateInitialIdx)
     if (m_config.rateInitialIdx != rateInitialIdx)
     {
         m_config.rateInitialIdx = rateInitialIdx;
-        m_modified = EVENT_CONFIG_MODEL_CHANGED;
+        m_modified |= EVENT_CONFIG_MODEL_CHANGED;
     }
 }
 
@@ -1384,7 +1409,7 @@ void RxConfig::SetSerialProtocol(eSerialProtocol serialProtocol)
     if (m_config.serialProtocol != serialProtocol)
     {
         m_config.serialProtocol = serialProtocol;
-        m_modified = EVENT_CONFIG_SERIAL_CHANGE;
+        m_modified |= EVENT_CONFIG_SERIAL_CHANGE;
     }
 }
 
@@ -1394,7 +1419,18 @@ void RxConfig::SetSerial1Protocol(eSerial1Protocol serialProtocol)
     if (m_config.serial1Protocol != serialProtocol)
     {
         m_config.serial1Protocol = serialProtocol;
-        m_modified = EVENT_CONFIG_SERIAL_CHANGE;
+        m_modified |= EVENT_CONFIG_SERIAL_CHANGE;
+    }
+}
+#endif
+
+#if defined(HAS_SERIAL3)
+void RxConfig::SetSerial2Protocol(eSerial1Protocol serialProtocol)
+{
+    if (m_config.serial2Protocol != serialProtocol)
+    {
+        m_config.serial2Protocol = serialProtocol;
+        m_modified |= EVENT_CONFIG_SERIAL_CHANGE;
     }
 }
 #endif
@@ -1404,7 +1440,7 @@ void RxConfig::SetTeamraceChannel(uint8_t teamraceChannel)
     if (m_config.teamraceChannel != teamraceChannel)
     {
         m_config.teamraceChannel = teamraceChannel;
-        m_modified = EVENT_CONFIG_MODEL_CHANGED;
+        m_modified |= EVENT_CONFIG_MODEL_CHANGED;
     }
 }
 
@@ -1413,7 +1449,7 @@ void RxConfig::SetTeamracePosition(uint8_t teamracePosition)
     if (m_config.teamracePosition != teamracePosition)
     {
         m_config.teamracePosition = teamracePosition;
-        m_modified = EVENT_CONFIG_MODEL_CHANGED;
+        m_modified |= EVENT_CONFIG_MODEL_CHANGED;
     }
 }
 
@@ -1422,7 +1458,7 @@ void RxConfig::SetFailsafeMode(eFailsafeMode failsafeMode)
     if (m_config.failsafeMode != failsafeMode)
     {
         m_config.failsafeMode = failsafeMode;
-        m_modified = EVENT_CONFIG_MODEL_CHANGED;
+        m_modified |= EVENT_CONFIG_MODEL_CHANGED;
     }
 }
 
@@ -1433,7 +1469,7 @@ void RxConfig::SetBindStorage(rx_config_bindstorage_t value)
         // If switching away from returnable, revert
         ReturnLoan();
         m_config.bindStorage = value;
-        m_modified = EVENT_CONFIG_MODEL_CHANGED;
+        m_modified |= EVENT_CONFIG_MODEL_CHANGED;
     }
 }
 
@@ -1442,7 +1478,7 @@ void RxConfig::SetTargetSysId(uint8_t value)
     if (m_config.targetSysId != value)
     {
         m_config.targetSysId = value;
-        m_modified = EVENT_CONFIG_MODEL_CHANGED;
+        m_modified |= EVENT_CONFIG_MODEL_CHANGED;
     }
 }
 void RxConfig::SetSourceSysId(uint8_t value)
@@ -1450,7 +1486,7 @@ void RxConfig::SetSourceSysId(uint8_t value)
     if (m_config.sourceSysId != value)
     {
         m_config.sourceSysId = value;
-        m_modified = EVENT_CONFIG_MODEL_CHANGED;
+        m_modified |= EVENT_CONFIG_MODEL_CHANGED;
     }
 }
 
@@ -1465,8 +1501,25 @@ void RxConfig::ReturnLoan()
         else
             memset(m_config.uid, 0, UID_LEN);
 
-        m_modified = EVENT_CONFIG_UID_CHANGED;
+        m_modified |= EVENT_CONFIG_UID_CHANGED;
     }
+}
+
+bool isPrimarySerialPin(int8_t pin)
+{
+    if (pin == UNDEF_PIN)
+    {
+        return false;
+    }
+#if defined(DEBUG_LOG) || defined(DEBUG_RCVR_LINKSTATS)
+    // Logging keeps both UART0 pins (see getSerialPins() in rx_main.cpp)
+    if (pin == U0RXD_GPIO_NUM || pin == U0TXD_GPIO_NUM)
+    {
+        return true;
+    }
+#endif
+    // UART0 always starts on the target's own Serial pins (see getSerialPins() in rx_main.cpp)
+    return pin == GPIO_PIN_RCSIGNAL_RX || pin == GPIO_PIN_RCSIGNAL_TX;
 }
 
 #endif

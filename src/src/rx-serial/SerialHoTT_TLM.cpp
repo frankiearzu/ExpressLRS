@@ -32,24 +32,15 @@ constexpr uint8_t SIZE_8BIT = 1;
 constexpr uint8_t SIZE_16BIT = 2;
 constexpr uint8_t SIZE_24BIT = 3;
 
-SerialHoTT_TLM::SerialHoTT_TLM(Stream &out, Stream &in, const int8_t serial1TXpin)
+SerialHoTT_TLM::SerialHoTT_TLM(Stream &out, Stream &in, const int8_t halfDuplexPin, const uint8_t uartNum)
     : SerialIO(&out, &in)
-{
 #if defined(PLATFORM_ESP32)
-    if (serial1TXpin == UNDEF_PIN)
-    {
-        // we are on UART0, use default TX pin for half duplex if not defined otherwise
-        UTXDoutIdx = U0TXD_OUT_IDX;
-        URXDinIdx = U0RXD_IN_IDX;
-        halfDuplexPin = GPIO_PIN_RCSIGNAL_TX == UNDEF_PIN ? U0TXD_GPIO_NUM : GPIO_PIN_RCSIGNAL_TX;
-    }
-    else
-    {
-        // we are on UART1, use Serial1 TX assigned pin for half duplex
-        UTXDoutIdx = U1TXD_OUT_IDX;
-        URXDinIdx = U1RXD_IN_IDX;
-        halfDuplexPin = serial1TXpin;
-    }
+    , halfDuplex(halfDuplexPin, uartNum)
+#endif
+{
+#if !defined(PLATFORM_ESP32)
+    (void)halfDuplexPin;
+    (void)uartNum;
 #endif
 
     uint32_t now = millis();
@@ -65,36 +56,45 @@ int SerialHoTT_TLM::getMaxSerialReadSize()
     return HOTT_MAX_BUF_LEN - hottInputBuffer.size();
 }
 
-void SerialHoTT_TLM::setTXMode()
+void SerialHoTT_TLM::setTXMode() const
 {
 #if defined(PLATFORM_ESP32)
-    pinMode(halfDuplexPin, OUTPUT);                                 // set half duplex GPIO to OUTPUT
-    digitalWrite(halfDuplexPin, HIGH);                              // set half duplex GPIO to high level
-    pinMatrixOutAttach(halfDuplexPin, UTXDoutIdx, false, false);    // attach GPIO as output of UART TX
+    halfDuplex.setTX();
 #endif
 }
 
-void SerialHoTT_TLM::setRXMode()
+void SerialHoTT_TLM::setRXMode() const
 {
 #if defined(PLATFORM_ESP32)
-    pinMode(halfDuplexPin, INPUT_PULLUP);                           // set half duplex GPIO to INPUT
-    pinMatrixInAttach(halfDuplexPin, URXDinIdx, false);             // attach half duplex GPIO as input to UART RX
+    halfDuplex.setRX();
 #endif
 }
 
 void SerialHoTT_TLM::processBytes(uint8_t *bytes, u_int16_t size)
 {
+    uint32_t now = millis();
+
+    if (connectionState != connected)
+    {
+        // suspend device discovery timer until receiver is connected
+        discoveryTimerStart = now;
+    }
+
+    // device discovery timer
+    if (discoveryMode && (now - discoveryTimerStart >= DISCOVERY_TIMEOUT))
+    {
+        discoveryMode = false;
+    }
+
     hottInputBuffer.pushBytes(bytes, size);
 
-    uint8_t bufferSize = hottInputBuffer.size();
-
-    if (bufferSize == sizeof(hottBusFrame))
+    if (hottInputBuffer.size() == sizeof(hottBusFrame))
     {
         // frame complete, prepare to poll next device after lead out time elapsed
-        lastPoll = millis() - HOTT_POLL_RATE + HOTT_LEAD_OUT;
+        lastPoll = now - HOTT_POLL_RATE + HOTT_LEAD_OUT;
 
         // fetch received serial data
-        hottInputBuffer.popBytes((uint8_t *)&hottBusFrame, bufferSize);
+        hottInputBuffer.popBytes((uint8_t *)&hottBusFrame, sizeof(hottBusFrame));
 
         // process received frame if CRC is ok
         if (hottBusFrame.payload[STARTBYTE_INDEX] == START_FRAME_B &&
@@ -104,26 +104,6 @@ void SerialHoTT_TLM::processBytes(uint8_t *bytes, u_int16_t size)
             processFrame();
         }
     }
-}
-
-void SerialHoTT_TLM::sendQueuedData(uint32_t maxBytesToSend)
-{
-    uint32_t now = millis();
-
-    if(connectionState != connected)
-    {
-        // suspend device discovery timer until receiver is connected
-        discoveryTimerStart = now;      
-    }
-
-    // device discovery timer
-    if (discoveryMode && (now - discoveryTimerStart >= DISCOVERY_TIMEOUT))
-    {
-        discoveryMode = false;
-    }
-
-    // device polling scheduler
-    scheduleDevicePolling(now);
 
     // CRSF packet scheduler
     scheduleCRSFtelemetry(now);
@@ -376,7 +356,7 @@ void SerialHoTT_TLM::sendCRSFrpm(uint32_t now, HoTTDevices device)
             crsfRpm.p.rpm2 = htobe24((esc.becTemp + (esc.capacitorTemp << 8)));        // turbine: fuel in ml
             crsfRpm.p.rpm3 = htobe24(esc.becCurrent);                                  // turbine: fuel flow in ml/min
  
-            payloadSize += SIZE_8BIT + SIZE_24BIT * 2;
+            payloadSize += SIZE_24BIT * 2;
         }
     }
 
@@ -429,7 +409,7 @@ void SerialHoTT_TLM::sendCRSFtemp(uint32_t now, HoTTDevices device)
             crsfTemp.p.temperature[5] = htobe16((esc.throttle) * HOTT_TEMP_SCALE);                          // turbine: throttle %
             crsfTemp.p.temperature[6] = htobe16(((int8_t)esc.turbineNumber) * HOTT_TEMP_SCALE);             // turbine: status
 
-            payloadSize += SIZE_8BIT + SIZE_16BIT * 2;
+            payloadSize += SIZE_16BIT * 2;
         } 
     }
 
@@ -467,7 +447,7 @@ void SerialHoTT_TLM::sendCRSFcells(uint32_t now, HoTTDevices device)
         crsfCells.p.cell[2] = htobe16(eam.cellL[2] * HOTT_CELL_SCALE);
         crsfCells.p.cell[3] = htobe16(eam.cellL[3] * HOTT_CELL_SCALE);
         crsfCells.p.cell[4] = htobe16(eam.cellL[4] * HOTT_CELL_SCALE);
-        crsfCells.p.cell[4] = htobe16(eam.cellL[5] * HOTT_CELL_SCALE);
+        crsfCells.p.cell[5] = htobe16(eam.cellL[5] * HOTT_CELL_SCALE);
         crsfCells.p.cell[6] = htobe16(eam.cellL[6] * HOTT_CELL_SCALE);
 
         crsfCells.p.cell[7] = htobe16(eam.cellH[0] * HOTT_CELL_SCALE);

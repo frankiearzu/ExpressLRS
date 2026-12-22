@@ -233,13 +233,26 @@ uint8_t CRSFEndpoint::sendParameter(const crsf_addr_e origin, const crsf_frame_t
     // +1 for the null on the last string
     const uint8_t dataSize = (dataEnd - chunkBuffer) - 2 + 1;
     // Maximum number of chunked bytes that can be sent in one response
-    // 6 bytes CRSF header/CRC: Dest, Len, Type, ExtSrc, ExtDst, CRC
-    // 2 bytes chunk header: FieldId, ChunksRemain
+    // CRSF header/CRC: Dest, Len, Type, ExtSrc, ExtDst, CRC
+    // Chunk header: FieldId, ChunksRemain
+    constexpr uint8_t chunkHeaderSize = 2;
+    constexpr uint8_t packetOverhead = sizeof(crsf_ext_header_t) + CRSF_FRAME_CRC_SIZE + chunkHeaderSize;
     // Ask the endpoint what the maximum size for the packet based on the origin;
     // this is for slow baud-rates to the handset
-    const uint8_t chunkMax = crsfRouter.getConnectorMaxPacketSize(origin) - 6 - 2;
+    // Limit to the size of paramInformation and make sure there is room for at least one byte of data
+    const uint8_t maxPacketSize = std::min(crsfRouter.getConnectorMaxPacketSize(origin), (uint8_t)CRSF_MAX_PACKET_LEN);
+    if (maxPacketSize <= packetOverhead)
+    {
+        return 0;
+    }
+    const uint8_t chunkMax = maxPacketSize - packetOverhead;
     // How many chunks needed to send this field (rounded up)
     const uint8_t chunkCnt = (dataSize + chunkMax - 1) / chunkMax;
+    // The requested chunk comes from the remote end and must exist
+    if (fieldChunk >= chunkCnt)
+    {
+        return 0;
+    }
     // Data left to send is adjustedSize - chunks sent already
     const uint8_t chunkSize = std::min((uint8_t)(dataSize - (fieldChunk * chunkMax)), chunkMax);
 
@@ -247,8 +260,8 @@ uint8_t CRSFEndpoint::sendParameter(const crsf_addr_e origin, const crsf_frame_t
     chunkStart = &chunkBuffer[fieldChunk * chunkMax];
     chunkStart[0] = parameter->id;                 // FieldId
     chunkStart[1] = chunkCnt - (fieldChunk + 1); // ChunksRemain
-    memcpy(paramInformation + sizeof(crsf_ext_header_t), chunkStart, chunkSize + 2);
-    crsfRouter.SetExtendedHeaderAndCrc((crsf_ext_header_t *)paramInformation, frameType, CRSF_EXT_FRAME_SIZE(chunkSize + 2), origin, device_id);
+    memcpy(paramInformation + sizeof(crsf_ext_header_t), chunkStart, chunkSize + chunkHeaderSize);
+    crsfRouter.SetExtendedHeaderAndCrc((crsf_ext_header_t *)paramInformation, frameType, CRSF_EXT_FRAME_SIZE(chunkSize + chunkHeaderSize), origin, device_id);
     crsfRouter.deliverMessageTo(origin, (crsf_header_t *)paramInformation);
     return chunkCnt - (fieldChunk + 1);
 }
@@ -299,9 +312,42 @@ void CRSFEndpoint::registerParameter(void *definition, const parameterHandlerCal
     paramCallbacks[lastParameter] = callback;
 }
 
+/**
+ * Checks a value received in a PARAMETER_WRITE against the parameter's limits, so the
+ * parameter callbacks only ever see values the parameter can represent
+ */
+static bool isParameterValueValid(const propertiesCommon *parameter, const int32_t value)
+{
+    switch (parameter->type & CRSF_FIELD_TYPE_MASK)
+    {
+    case CRSF_UINT8: {
+        const auto p = (const int8Parameter *)parameter;
+        return value >= p->properties.u.min && value <= p->properties.u.max;
+    }
+    case CRSF_INT8: {
+        const auto p = (const int8Parameter *)parameter;
+        return value >= p->properties.s.min && value <= p->properties.s.max;
+    }
+    // int16 limits are stored big-endian, as sent on the wire
+    case CRSF_UINT16: {
+        const auto p = (const int16Parameter *)parameter;
+        return value >= be16toh(p->properties.u.min) && value <= be16toh(p->properties.u.max);
+    }
+    case CRSF_INT16: {
+        const auto p = (const int16Parameter *)parameter;
+        return value >= (int16_t)be16toh(p->properties.u.min) && value <= (int16_t)be16toh(p->properties.u.max);
+    }
+    case CRSF_TEXT_SELECTION:
+        return value >= 0 && value <= selectionOptionMax(((const selectionParameter *)parameter)->options);
+    default:
+        // commands, strings, folders: the callbacks interpret the value themselves
+        return true;
+    }
+}
+
 void CRSFEndpoint::parameterUpdateReq(const crsf_addr_e origin, const uint8_t parameterType, const uint8_t parameterIndex, void *payload)
 {
-    propertiesCommon *parameter = paramDefinitions[parameterIndex];
+    propertiesCommon *parameter = parameterIndex < MAX_CRSF_PARAMETERS ? paramDefinitions[parameterIndex] : nullptr;
     requestOrigin = origin;
     uint8_t parameterArg = *((uint8_t *)payload);
 
@@ -312,24 +358,30 @@ void CRSFEndpoint::parameterUpdateReq(const crsf_addr_e origin, const uint8_t pa
         {
             uint8_t *argBytes = (uint8_t*)payload;
             int32_t arg = 0;
-            switch (parameter->type)
+            const uint8_t dataType = parameter->type & CRSF_FIELD_TYPE_MASK;
+            switch (dataType)
             {
                 case CRSF_UINT32:
                 case CRSF_INT32:
                     arg = (argBytes[0] << 24) | (argBytes[1] << 16) | (argBytes[2] << 8) | argBytes[3];
-                    if (parameter->type == CRSF_INT32) arg = (int32_t)arg;
+                    if (dataType == CRSF_INT32) arg = (int32_t)arg;
                     break;
                 case CRSF_UINT16:
                 case CRSF_INT16:
                     arg = (argBytes[0] << 8) | argBytes[1];
-                    if (parameter->type == CRSF_INT16) arg = (int16_t)arg;
+                    if (dataType == CRSF_INT16) arg = (int16_t)arg;
                     break;
                 case CRSF_UINT8:
                 case CRSF_INT8:
                 default:
                     arg = argBytes[0];
-                    if (parameter->type == CRSF_INT8) arg = (int8_t)arg;
+                    if (dataType == CRSF_INT8) arg = (int8_t)arg;
                     break;
+            }
+            if (!isParameterValueValid(parameter, arg))
+            {
+                DBGLN("Parameter [%s] value %d out of range", parameter->name, arg);
+                break;
             }
             DBGLN("Set parameter [%s]=%u", parameter->name, arg);
 
