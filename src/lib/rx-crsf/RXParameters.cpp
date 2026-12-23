@@ -117,27 +117,26 @@ static selectionParameter luaSBUSFailsafeMode = {
 };
 
 static int8Parameter luaTargetSysId = {
-    {"Target SysID", CRSF_UINT8},
+  {"Target SysID", CRSF_UINT8},
+  {
     {
-        {
-            (uint8_t)1,       // value - default to 1
-            (uint8_t)1,       // min
-            (uint8_t)255,     // max
-        }
-    },
-    STR_EMPTYSPACE
+      (uint8_t)1,       // value - default to 1
+      (uint8_t)1,       // min
+      (uint8_t)255,     // max
+    }
+  },
+  STR_EMPTYSPACE
 };
-
 static int8Parameter luaSourceSysId = {
-    {"Source SysID", CRSF_UINT8},
+  {"Source SysID", CRSF_UINT8},
+  {
     {
-        {
-            (uint8_t)255,       // value - default to 255
-            (uint8_t)1,         // min
-            (uint8_t)255,       // max
-        }
-    },
-    STR_EMPTYSPACE
+      (uint8_t)255,       // value - default to 255
+      (uint8_t)1,         // min
+      (uint8_t)255,       // max
+    }
+  },
+  STR_EMPTYSPACE
 };
 
 static selectionParameter luaTlmPower = {
@@ -1152,27 +1151,27 @@ static folderParameter luaMappingFolder = {
 };
 
 static int8Parameter luaMappingChannelOut = {
-    {"Output Ch", CRSF_UINT8},
+  {"Output Ch", CRSF_UINT8},
+  {
     {
-        {
-            (uint8_t)5,       // value - start on AUX1, value is 1-16, not zero-based
-            1,                // min
-            PWM_MAX_CHANNELS, // max
-        }
-    },
-    STR_EMPTYSPACE
+      (uint8_t)5,       // value - start on AUX1, value is 1-16, not zero-based
+      1,                // min
+      PWM_MAX_CHANNELS, // max
+    }
+  },
+  STR_EMPTYSPACE
 };
 
 static int8Parameter luaMappingChannelIn = {
-    {"Input Ch", CRSF_UINT8},
+  {"Input Ch", CRSF_UINT8},
+  {
     {
-        {
-            0,                 // value
-            1,                 // min
-            CRSF_NUM_CHANNELS, // max
-        }
-    },
-    STR_EMPTYSPACE
+      0,                 // value
+      1,                 // min
+      CRSF_NUM_CHANNELS, // max
+    }
+  },
+  STR_EMPTYSPACE
 };
 
 static selectionParameter luaMappingOutputMode = {
@@ -1355,29 +1354,30 @@ void RXEndpoint::luaparamMappingChannelOut(propertiesCommon *item, uint8_t arg)
     bool sclAssigned = false;
     bool sdaAssigned = false;
 
-    const char *no1Option = ";";
-    const char *no2Options = ";;";
-    const char *serial_RX = ";Serial RX";
-    const char *serial_TX = ";Serial TX";
-    const char *i2c_SCL = ";I2C SCL;";
-    const char *i2c_SDA = ";;I2C SDA";
-    const char *i2c_BOTH = ";I2C SCL;I2C SDA";
+    const char *no1Option    = ";";
+    const char *no2Options   = ";;";
+    const char *serial_RX    = ";Serial RX";
+    const char *serial_TX    = ";Serial TX";
+    const char *i2c_SCL      = ";I2C SCL;";
+    const char *i2c_SDA      = ";;I2C SDA";
+    const char *i2c_BOTH     = ";I2C SCL;I2C SDA";
 #if defined(PLATFORM_ESP32)
     const char *dshot        = ";DShot;DShot 3D";
 #endif
 
     const char *pModeString;
 
+
     // find out if use once only modes have already been assigned
     for (uint8_t ch = 0; ch < GPIO_PIN_PWM_OUTPUTS_COUNT; ch++)
     {
-        if (ch == (arg - 1))
-            continue;
+      if (ch == (arg -1))
+        continue;
 
       eServoOutputMode mode = config.GetPwmChannel(ch)->getMode();
 
-        if (mode == somSCL)
-            sclAssigned = true;
+      if (mode == somSCL)
+        sclAssigned = true;
 
       if (mode == somSDA)
         sdaAssigned = true;
@@ -1392,7 +1392,7 @@ void RXEndpoint::luaparamMappingChannelOut(propertiesCommon *item, uint8_t arg)
 #if defined(PLATFORM_ESP32)
     // DShot output (2 options)
     // ;DShot;DShot3D
-    if (GPIO_PIN_PWM_OUTPUTS[arg - 1] != 0) // DShot doesn't work with GPIO0, exclude it
+    if (GPIO_PIN_PWM_OUTPUTS[arg-1] != 0)   // DShot doesn't work with GPIO0, exclude it
     {
         pModeString = dshot;
     }
@@ -1405,11 +1405,11 @@ void RXEndpoint::luaparamMappingChannelOut(propertiesCommon *item, uint8_t arg)
 
     // SerialIO outputs (1 option)
     // ;[Serial RX] | [Serial TX]
-    if (!OPT_PWM_OUT_ONLY && GPIO_PIN_PWM_OUTPUTS[arg - 1] == U0RXD_GPIO_NUM)
+    if (!OPT_PWM_OUT_ONLY && GPIO_PIN_PWM_OUTPUTS[arg-1] == U0RXD_GPIO_NUM)
     {
         pModeString = serial_RX;
     }
-    else if (!OPT_PWM_OUT_ONLY && GPIO_PIN_PWM_OUTPUTS[arg - 1] == U0TXD_GPIO_NUM)
+    else if (!OPT_PWM_OUT_ONLY && GPIO_PIN_PWM_OUTPUTS[arg-1] == U0TXD_GPIO_NUM)
     {
         pModeString = serial_TX;
     }
@@ -1424,11 +1424,11 @@ void RXEndpoint::luaparamMappingChannelOut(propertiesCommon *item, uint8_t arg)
     if (!OPT_PWM_OUT_ONLY && (GPIO_PIN_SCL != UNDEF_PIN || GPIO_PIN_SDA != UNDEF_PIN))
     {
         // If the target defines SCL/SDA then those pins MUST be used
-        if (GPIO_PIN_PWM_OUTPUTS[arg - 1] == GPIO_PIN_SCL)
+        if (GPIO_PIN_PWM_OUTPUTS[arg-1] == GPIO_PIN_SCL)
         {
             pModeString = i2c_SCL;
         }
-        else if (GPIO_PIN_PWM_OUTPUTS[arg - 1] == GPIO_PIN_SDA)
+        else if (GPIO_PIN_PWM_OUTPUTS[arg-1] == GPIO_PIN_SDA)
         {
             pModeString = i2c_SDA;
         }
@@ -1474,7 +1474,7 @@ void RXEndpoint::luaparamMappingChannelOut(propertiesCommon *item, uint8_t arg)
 #endif
 
     // trim off trailing semicolons (assumes pwmModes has at least 1 non-semicolon)
-    for (auto lastPos = strlen(pwmModes) - 1; pwmModes[lastPos] == ';'; lastPos--)
+    for (auto lastPos = strlen(pwmModes)-1; pwmModes[lastPos] == ';'; lastPos--)
     {
         pwmModes[lastPos] = '\0';
     }
@@ -1485,12 +1485,12 @@ void RXEndpoint::luaparamMappingChannelOut(propertiesCommon *item, uint8_t arg)
 
 static void luaparamMappingChannelIn(propertiesCommon *item, uint8_t arg)
 {
-    const uint8_t ch = luaMappingChannelOut.properties.u.value - 1;
-    rx_config_pwm_t newPwmCh;
-    newPwmCh.raw = config.GetPwmChannel(ch)->raw;
-    newPwmCh.val.inputChannel = arg - 1; // convert 1-16 -> 0-15
+  const uint8_t ch = luaMappingChannelOut.properties.u.value - 1;
+  rx_config_pwm_t newPwmCh;
+  newPwmCh.raw = config.GetPwmChannel(ch)->raw;
+  newPwmCh.val.inputChannel = arg - 1; // convert 1-16 -> 0-15
 
-    config.SetPwmChannelRaw(ch, newPwmCh.raw);
+  config.SetPwmChannelRaw(ch, newPwmCh.raw);
 }
 
 static void luaparamMappingOutputMode(propertiesCommon *item, uint8_t arg)
@@ -1505,13 +1505,13 @@ static void luaparamMappingOutputMode(propertiesCommon *item, uint8_t arg)
 
 static void luaparamMappingInverted(propertiesCommon *item, uint8_t arg)
 {
-    UNUSED(item);
-    const uint8_t ch = luaMappingChannelOut.properties.u.value - 1;
-    rx_config_pwm_t newPwmCh;
-    newPwmCh.raw = config.GetPwmChannel(ch)->raw;
-    newPwmCh.val.inverted = arg;
+  UNUSED(item);
+  const uint8_t ch = luaMappingChannelOut.properties.u.value - 1;
+  rx_config_pwm_t newPwmCh;
+  newPwmCh.raw = config.GetPwmChannel(ch)->raw;
+  newPwmCh.val.inverted = arg;
 
-    config.SetPwmChannelRaw(ch, newPwmCh.raw);
+  config.SetPwmChannelRaw(ch, newPwmCh.raw);
 }
 
 static void luaparamMappingStretch(propertiesCommon *item, uint8_t arg)
@@ -1553,28 +1553,41 @@ static void luaparamMappingFailsafePos(propertiesCommon *item, int32_t arg)
 
 void RXEndpoint::luaparamSetFailsafe(propertiesCommon *item, uint8_t arg)
 {
-    commandStep_e newStep;
-    const char *msg;
-    if (arg == lcsClick)
-    {
-        newStep = lcsAskConfirm;
-        msg = "Set failsafe to curr?";
-    }
-    else if (arg == lcsConfirmed)
-    {
-        // This is generally not seen by the user, since we'll disconnect to commit config
-        // and the handset will send another lcdQuery that will overwrite it with idle
-        newStep = lcsExecuting;
-        msg = "Setting failsafe";
-        servoCurrentToFailsafeConfig();
-    }
-    else
-    {
-        newStep = lcsIdle;
-        msg = STR_EMPTYSPACE;
-    }
+  commandStep_e newStep;
+  const char *msg;
+  if (arg == lcsClick)
+  {
+    newStep = lcsAskConfirm;
+    msg = "Set failsafe to curr?";
+  }
+  else if (arg == lcsConfirmed)
+  {
+    // This is generally not seen by the user, since we'll disconnect to commit config
+    // and the handset will send another lcdQuery that will overwrite it with idle
+    newStep = lcsExecuting;
+    msg = "Setting failsafe";
+    servoCurrentToFailsafeConfig();
+  }
+  else
+  {
+    newStep = lcsIdle;
+    msg = STR_EMPTYSPACE;
+  }
 
-    sendCommandResponse((commandParameter *)item, newStep, msg);
+  sendCommandResponse((commandParameter *)item, newStep, msg);
+}
+
+static void luaparamSetPower(propertiesCommon* item, uint8_t arg)
+{
+  UNUSED(item);
+  uint8_t newPower = arg + POWERMGNT::getMinPower();
+  if (newPower > POWERMGNT::getMaxPower())
+  {
+    newPower = PWR_MATCH_TX;
+  }
+
+  config.SetPower(newPower);
+  // POWERMGNT::setPower() will be called in updatePower() in the main loop
 }
 
 #if defined(PLATFORM_ESP32)
@@ -1583,7 +1596,7 @@ static void luaparamMappingChannelLimitMin(propertiesCommon *item, uint8_t arg)
     const uint8_t ch = luaMappingChannelOut.properties.u.value - 1;
     rx_config_pwm_limits_t limits;
     limits.raw = gyroConfig->GetPwmChannelLimits(ch)->raw;
-    limits.val.min = (uint16_t)luaMappingChannelLimitMin.properties.u.value;
+    limits.val.min = luaMappingChannelLimitMax.properties.u.value;
     gyroConfig->SetPwmChannelLimitsRaw(ch, limits.raw);
 }
 
@@ -1606,18 +1619,6 @@ static void luaparamMappingChannelCenter(propertiesCommon *item, uint8_t arg)
 }
 #endif
 
-static void luaparamSetPower(propertiesCommon *item, uint8_t arg)
-{
-    UNUSED(item);
-    uint8_t newPower = arg + POWERMGNT::getMinPower();
-    if (newPower > POWERMGNT::getMaxPower())
-    {
-        newPower = PWR_MATCH_TX;
-    }
-
-    config.SetPower(newPower);
-    // POWERMGNT::setPower() will be called in updatePower() in the main loop
-}
 
 void RXEndpoint::registerParameters()
 {
@@ -1642,14 +1643,30 @@ void RXEndpoint::registerParameters()
   }
 #endif
 
-    registerParameter(&luaSBUSFailsafeMode, [](propertiesCommon *item, uint8_t arg) {
-        config.SetFailsafeMode((eFailsafeMode)arg);
-    });
+  registerParameter(&luaSBUSFailsafeMode, [](propertiesCommon* item, uint8_t arg){
+    config.SetFailsafeMode((eFailsafeMode)arg);
+  });
 
-    registerParameter(&luaTargetSysId, [](propertiesCommon *item, uint8_t arg) {
-        config.SetTargetSysId((uint8_t)arg);
+  registerParameter(&luaTargetSysId, [](propertiesCommon* item, uint8_t arg){
+    config.SetTargetSysId((uint8_t)arg);
+  });
+  registerParameter(&luaSourceSysId, [](propertiesCommon* item, uint8_t arg){
+    config.SetSourceSysId((uint8_t)arg);
+  });
+
+  if (GPIO_PIN_ANT_CTRL != UNDEF_PIN)
+  {
+    registerParameter(&luaAntennaMode, [](propertiesCommon* item, uint8_t arg){
+      config.SetAntennaMode(arg);
     });
-  
+  }
+
+  if (GPIO_PIN_ANT_GROUP != UNDEF_PIN)
+  {
+    registerParameter(&luaAntennaGroup, [](propertiesCommon* item, uint8_t arg){
+      config.SetAntennaGroup(arg);
+    });
+  }
 
   if (POWERMGNT::getMinPower() != POWERMGNT::getMaxPower())
   {
@@ -1666,22 +1683,6 @@ void RXEndpoint::registerParameters()
   registerParameter(&luaTeamracePosition, [](propertiesCommon* item, uint8_t arg) {
     config.SetTeamracePosition(arg);
   }, luaTeamraceFolder.common.id);
-
-    if (GPIO_PIN_ANT_CTRL != UNDEF_PIN)
-    {
-        registerParameter(&luaAntennaMode, [](propertiesCommon *item, uint8_t arg) {
-            config.SetAntennaMode(arg);
-        });
-    }
-
-    if (GPIO_PIN_ANT_GROUP != UNDEF_PIN)
-    {
-        registerParameter(&luaAntennaGroup, [](propertiesCommon *item, uint8_t arg) {
-            config.SetAntennaGroup(arg);
-        });
-    }
-
-
 
   if (OPT_HAS_SERVO_OUTPUT)
   {
@@ -1708,6 +1709,18 @@ void RXEndpoint::registerParameters()
         luaparamSetFailsafe(item, arg);
     });
   }
+  
+  registerParameter(&luaBindStorage, [](propertiesCommon* item, uint8_t arg) {
+    config.SetBindStorage((rx_config_bindstorage_t)arg);
+  });
+  registerParameter(&luaBindMode, [this](propertiesCommon* item, uint8_t arg){
+    // Complete when TX polls for status i.e. going back to idle, because we're going to lose connection
+    if (arg == lcsQuery) {
+      deferExecutionMillis(200, EnterBindingModeSafely);
+    }
+    sendCommandResponse(&luaBindMode, arg < 5 ? lcsExecuting : lcsIdle, arg < 5 ? "Entering..." : "");
+  });
+
 
 #if defined(PLATFORM_ESP32)
         if (OPT_HAS_GYRO && gyroDetected())
@@ -1901,19 +1914,7 @@ void RXEndpoint::registerParameters()
             DBGLN("RxPratameters.registerParameters(): GYRO LUA Done");
         } // OPT_HAS_GYRO
 #endif
-    
-
-    registerParameter(&luaBindStorage, [](propertiesCommon *item, uint8_t arg) {
-        config.SetBindStorage((rx_config_bindstorage_t)arg);
-    });
-    registerParameter(&luaBindMode, [this](propertiesCommon *item, uint8_t arg) {
-        // Complete when TX polls for status i.e. going back to idle, because we're going to lose connection
-        if (arg == lcsQuery)
-        {
-            deferExecutionMillis(200, EnterBindingModeSafely);
-        }
-        sendCommandResponse(&luaBindMode, arg < 5 ? lcsExecuting : lcsIdle, arg < 5 ? "Entering..." : "");
-    });
+ 
 
     registerParameter(&luaModelNumber);
     registerParameter(&luaELRSversion);
@@ -1921,10 +1922,10 @@ void RXEndpoint::registerParameters()
 
 static void updateBindModeLabel()
 {
-    if (config.IsOnLoan())
-        luaBindMode.common.name = "Return Model";
-    else
-        luaBindMode.common.name = "Enter Bind Mode";
+  if (config.IsOnLoan())
+    luaBindMode.common.name = "Return Model";
+  else
+    luaBindMode.common.name = "Enter Bind Mode";
 }
 
 #if defined(PLATFORM_ESP32)
@@ -1952,12 +1953,12 @@ void RXEndpoint::updateParameters()
     // Or even better, do the check at the caller "devRXLua.cpp" method "event"
     // i.e:  if (connectionState != connected) return;
 
-    setTextSelectionValue(&luaSerialProtocol, config.GetSerialProtocol());
+  setTextSelectionValue(&luaSerialProtocol, config.GetSerialProtocol());
 #if defined(PLATFORM_ESP32)
-    if (RX_HAS_SERIAL1)
-    {
-        setTextSelectionValue(&luaSerial1Protocol, config.GetSerial1Protocol());
-    }
+  if (RX_HAS_SERIAL1)
+  {
+    setTextSelectionValue(&luaSerial1Protocol, config.GetSerial1Protocol());
+  }
 #endif
 #if defined(HAS_SERIAL3)
   if (RX_HAS_SERIAL2)
@@ -1966,32 +1967,57 @@ void RXEndpoint::updateParameters()
   }
 #endif
 
-    setTextSelectionValue(&luaSBUSFailsafeMode, config.GetFailsafeMode());
+  setTextSelectionValue(&luaSBUSFailsafeMode, config.GetFailsafeMode());
 
-    if (GPIO_PIN_ANT_CTRL != UNDEF_PIN)
-    {
-        setTextSelectionValue(&luaAntennaMode, config.GetAntennaMode());
-    }
+  if (GPIO_PIN_ANT_CTRL != UNDEF_PIN)
+  {
+    setTextSelectionValue(&luaAntennaMode, config.GetAntennaMode());
+  }
 
-    if (GPIO_PIN_ANT_GROUP != UNDEF_PIN)
-    {
-        setTextSelectionValue(&luaAntennaGroup, config.GetAntennaGroup());
-    }
+  if (GPIO_PIN_ANT_GROUP != UNDEF_PIN)
+  {
+    setTextSelectionValue(&luaAntennaGroup, config.GetAntennaGroup());
+  }
 
-    if (MinPower != MaxPower)
-    {
-        // The last item (for MatchTX) will be MaxPower - MinPower + 1
-        uint8_t luaPwrVal = (config.GetPower() == PWR_MATCH_TX) ? POWERMGNT::getMaxPower() + 1 : config.GetPower();
-        setTextSelectionValue(&luaTlmPower, luaPwrVal - POWERMGNT::getMinPower());
-    }
+  if (MinPower != MaxPower)
+  {
+    // The last item (for MatchTX) will be MaxPower - MinPower + 1
+    uint8_t luaPwrVal = (config.GetPower() == PWR_MATCH_TX) ? POWERMGNT::getMaxPower() + 1 : config.GetPower();
+    setTextSelectionValue(&luaTlmPower, luaPwrVal - POWERMGNT::getMinPower());
+  }
 
-    // Teamrace
-    setTextSelectionValue(&luaTeamraceChannel, config.GetTeamraceChannel() - AUX2);
-    setTextSelectionValue(&luaTeamracePosition, config.GetTeamracePosition());
+  // Teamrace
+  setTextSelectionValue(&luaTeamraceChannel, config.GetTeamraceChannel() - AUX2);
+  setTextSelectionValue(&luaTeamracePosition, config.GetTeamracePosition());
 
   if (OPT_HAS_SERVO_OUTPUT)
   {
     loadMappingChannelFields();
+  }
+
+  if (config.GetModelId() == 255)
+  {
+    setStringValue(&luaModelNumber, "Off");
+  }
+  else
+  {
+    itoa(config.GetModelId(), modelString, 10);
+    setStringValue(&luaModelNumber, modelString);
+  }
+  setTextSelectionValue(&luaBindStorage, config.GetBindStorage());
+  updateBindModeLabel();
+
+  if (config.GetSerialProtocol() == PROTOCOL_MAVLINK)
+  {
+    setUint8Value(&luaSourceSysId, config.GetSourceSysId() == 0 ? 255 : config.GetSourceSysId());  //display Source sysID if 0 display 255 to mimic logic in SerialMavlink.cpp
+    setUint8Value(&luaTargetSysId, config.GetTargetSysId() == 0 ? 1 : config.GetTargetSysId());  //display Target sysID if 0 display 1 to mimic logic in SerialMavlink.cpp
+    LUA_FIELD_SHOW(luaSourceSysId)
+    LUA_FIELD_SHOW(luaTargetSysId)
+  }
+  else
+  {
+    LUA_FIELD_HIDE(luaSourceSysId)
+    LUA_FIELD_HIDE(luaTargetSysId)
   }
 
 #if defined(PLATFORM_ESP32)
@@ -2089,29 +2115,5 @@ void RXEndpoint::updateParameters()
     }
 #endif
 
-    if (config.GetModelId() == 255)
-    {
-        setStringValue(&luaModelNumber, "Off");
-    }
-    else
-    {
-        itoa(config.GetModelId(), modelString, 10);
-        setStringValue(&luaModelNumber, modelString);
-    }
-    setTextSelectionValue(&luaBindStorage, config.GetBindStorage());
-    updateBindModeLabel();
-
-    if (config.GetSerialProtocol() == PROTOCOL_MAVLINK)
-    {
-        setUint8Value(&luaSourceSysId, config.GetSourceSysId() == 0 ? 255 : config.GetSourceSysId()); // display Source sysID if 0 display 255 to mimic logic in SerialMavlink.cpp
-        setUint8Value(&luaTargetSysId, config.GetTargetSysId() == 0 ? 1 : config.GetTargetSysId());   // display Target sysID if 0 display 1 to mimic logic in SerialMavlink.cpp
-        LUA_FIELD_SHOW(luaSourceSysId)
-        LUA_FIELD_SHOW(luaTargetSysId)
-    }
-    else
-    {
-        LUA_FIELD_HIDE(luaSourceSysId)
-        LUA_FIELD_HIDE(luaTargetSysId)
-    }
 }
 #endif
