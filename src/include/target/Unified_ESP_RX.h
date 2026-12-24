@@ -93,6 +93,11 @@
 #define GPIO_PIN_GYRO_NSS hardware_pin(HARDWARE_gyro_nss)
 #define GPIO_PIN_GYRO_INT hardware_pin(HARDWARE_gyro_int)
 #define OPT_HAS_GYRO_SC7U22 (hardware_int(HARDWARE_gyro_type) == 3)
+// gyro_type 4 = MPU6500 explicitly; gyro_type 1 (MPU6050) also probes for an MPU6500 first (auto-detect via WHO_AM_I)
+#define OPT_HAS_GYRO_MPU6500 (hardware_int(HARDWARE_gyro_type) == 4)
+#define OPT_PROBE_GYRO_MPU6500 (hardware_int(HARDWARE_gyro_type) == 4 || hardware_int(HARDWARE_gyro_type) == 1)
+// MPU6050/MPU6500 breakout boards share the same orientation naming
+#define OPT_GYRO_ORIENT_HR (OPT_HAS_GYRO_MPU6050 || OPT_HAS_GYRO_MPU6500)
 
 // VTX
 #define OPT_HAS_VTX_SPI (hardware_pin(HARDWARE_vtx_nss) != UNDEF_PIN)
