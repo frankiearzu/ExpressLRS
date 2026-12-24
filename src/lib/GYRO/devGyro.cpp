@@ -10,6 +10,7 @@
 
 #include "drivers/lsm6dXX.h"
 #include "drivers/mpu6050.h"
+#include "drivers/mpu6500.h"
 #include "drivers/sc7u22.h"
 
 
@@ -37,7 +38,24 @@ static bool initialize()
     // I2C Gyros
     if (i2c_enabled || (hardware_pin(HARDWARE_gyro_scl) != UNDEF_PIN && hardware_pin(HARDWARE_gyro_sda) != UNDEF_PIN))
     {
-        if (driver == nullptr && OPT_HAS_GYRO_MPU6050)
+        // MPU6500 first: its driver only accepts WHO_AM_I 0x70/0x71/0x73/0x74, so a real MPU6050 (0x68)
+        // falls through to the MPU6050 driver below. gyro_type 1 therefore works with both chips.
+        if (driver == nullptr && OPT_PROBE_GYRO_MPU6500)
+        {
+            // gyro_type 4: user explicitly selected the MPU6500 -> full retries; gyro_type 1: quick probe only
+            auto *mpu6500 = new IMU_MPU6500();
+            mpu6500->setProbeRetries(OPT_HAS_GYRO_MPU6500 ? 5 : 1);
+            if (mpu6500->initialize())
+            {
+                driver = mpu6500;
+            }
+            else
+            {
+                delete mpu6500;
+            }
+        }
+
+		if (driver == nullptr && OPT_HAS_GYRO_MPU6050)
         {
             driver = new IMU_MPU6050();
             if (!driver->initialize())
