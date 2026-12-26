@@ -41,6 +41,9 @@
 #endif
 #if defined(TARGET_RX) && defined(PLATFORM_ESP32)
 #include "devVTXSPI.h"
+void addGyroHandlers(AsyncWebServer &server);
+void publishGyroRuntime(uint32_t now);
+void appendGyroConfig(JsonObject json);
 #endif
 
 #include "WebContent.h"
@@ -649,6 +652,9 @@ static void GetConfiguration(AsyncWebServerRequest *request)
 #if defined(TARGET_RX)
     settings["module-type"] = "RX";
     settings["voltage_source_count"] = getDefinedVoltageSourceCount();
+    #if defined(PLATFORM_ESP32)
+    appendGyroConfig(json);
+    #endif
 #endif
     if (connectionState != radioFailed)
     {
@@ -1386,6 +1392,9 @@ static void startServices()
   server.addHandler(new AsyncCallbackJsonWebHandler("/options.json", UpdateSettings));
   #if defined(TARGET_RX)
     server.addHandler(new AsyncCallbackJsonWebHandler("/voltage-sample", SampleVoltageSources));
+    #if defined(PLATFORM_ESP32)
+    addGyroHandlers(server);
+    #endif
   #endif
   #if defined(TARGET_TX)
     server.addHandler(new AsyncCallbackJsonWebHandler("/buttons", WebUpdateButtonColors));
@@ -1530,6 +1539,9 @@ static void HandleWebUpdate()
 
     #if defined(TARGET_TX) && defined(PLATFORM_ESP32)
       WifiJoystick::Loop(now);
+    #endif
+    #if defined(TARGET_RX) && defined(PLATFORM_ESP32)
+      publishGyroRuntime(now);
     #endif
   }
 }

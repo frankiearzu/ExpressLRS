@@ -95,4 +95,7 @@ void configure_pid_gains(PID *pid, const rx_config_gyro_PID_t *pid_params, int8_
 void gyroSetConfigDefaults();
 void gyroUpgrade(uint8_t version);
 bool gyroIsVisible(gyro_mode_t fm, gyro_ui_vibility_t category);
+
+// getGyroOrientationOptions() returns a ';'-separated string of all 8.
+const char *getGyroOrientationOptions();
 #endif

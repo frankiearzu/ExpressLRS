@@ -36,7 +36,8 @@
     "@babel/runtime": "^7.29.2",
     "@lit-app/state": "^1.0.0",
     "lit": "^3.3.2",
-    "lit-html": "^3.3.2"
+    "lit-html": "^3.3.2",
+    "ogl": "^1.0.11"
   },
   "devDependencies": {
     "@babel/core": "^7.29.0",
@@ -45,7 +46,7 @@
     "@babel/plugin-transform-runtime": "^7.29.0",
     "baseline-browser-mapping": "^2.10.17",
     "cross-env": "^10.1.0",
-    "eslint": "^9.39.1",
+    "eslint": "^9.39.5",
     "eslint-plugin-lit": "^2.2.1",
     "node-zopfli-es": "^2.0.5",
     "rimraf": "^6.1.3",

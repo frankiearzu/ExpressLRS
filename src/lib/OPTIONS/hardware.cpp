@@ -10,7 +10,8 @@ typedef enum {
     BOOL,
     FLOAT,
     ARRAY,
-    COUNT
+    COUNT,
+    STRING
 } datatype_t;
 
 // Every JSON key the hardware layout understands. The strings and the
@@ -173,7 +174,8 @@ typedef enum {
     X(HARDWARE_gyro_nss, "gyro_nss", INT) \
     X(HARDWARE_gyro_int, "gyro_int", INT) \
     X(HARDWARE_gyro_scl, "gyro_scl", INT) \
-    X(HARDWARE_gyro_sda, "gyro_sda", INT)
+    X(HARDWARE_gyro_sda, "gyro_sda", INT) \
+    X(HARDWARE_gyro_orientation_names, "gyro_orientation_names", STRING)
 
 #define X(pos, str, typ) static const char name_##pos[] PROGMEM = str;
 HARDWARE_FIELDS(X)
@@ -196,6 +198,7 @@ typedef union {
     bool bool_value;
     float float_value;
     int16_t *array_value;
+    const char *string_value;
 } data_holder_t;
 
 static data_holder_t hardware[HARDWARE_LAST];
@@ -272,6 +275,14 @@ static void hardware_LoadFieldsFromDoc(JsonDocument &doc)
                         hardware[field.position].int_value = (int)array.size();
                     }
                     break;
+                case STRING:
+                    {
+                        String str = doc[field.name].as<String>();
+                        char *value = new char[str.length() + 1];
+                        memcpy(value, str.c_str(), str.length() + 1);
+                        hardware[field.position].string_value = value;
+                    }
+                    break;
             }
         }
     }
@@ -340,5 +351,10 @@ const int16_t* hardware_i16_array(nameType name)
 const uint16_t* hardware_u16_array(nameType name)
 {
     return (uint16_t *)hardware[name].array_value;
+}
+
+const char* hardware_str(nameType name)
+{
+    return hardware[name].string_value;
 }
 #endif

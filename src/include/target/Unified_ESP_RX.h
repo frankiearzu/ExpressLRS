@@ -102,6 +102,7 @@
 #define OPT_HAS_GYRO_SC7U22 (hardware_int(HARDWARE_gyro_type) == 3)
 #define OPT_HAS_GYRO_ICM42688P (hardware_int(HARDWARE_gyro_type) == 4)
 #define OPT_HAS_GYRO_MPU6500 (hardware_int(HARDWARE_gyro_type) == 5)
+#define GYRO_ORIENTATION_NAMES hardware_str(HARDWARE_gyro_orientation_names)
 
 // VTX
 #define OPT_HAS_VTX_SPI (hardware_pin(HARDWARE_vtx_nss) != UNDEF_PIN)

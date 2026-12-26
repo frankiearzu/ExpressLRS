@@ -72,6 +72,12 @@ export class App extends LitElement {
                             ${elrsState.settings?.has_gps ? html`
                                 <li><a id="menu-gps" href="#gps"><span class="mui--align-middle icon--symbols icon--symbols--gps"></span>GPS</a></li>
                             ` : ''}
+
+							<!-- FEATURE:NOT IS_8285 -->
+                            ${elrsState.gyro !== undefined || 1? html`
+                            <li><a id="menu-gyro" href="#gyro"><span class="mui--align-middle icon--symbols icon--symbols--gyro"></span>Gyro</a></li>
+                            ` : ''}
+                            <!-- /FEATURE:NOT IS_8285 -->                            
                             <!-- /FEATURE:NOT IS_TX -->
                             <li><a id="menu-wifi" href="#wifi"><span class="mui--align-middle icon--symbols icon--symbols--wifi"></span>WiFi</a></li>
                             <li><a id="menu-update" href="#update"><span class="mui--align-middle icon--symbols icon--symbols--update"></span>Update</a></li>
@@ -238,6 +244,10 @@ export class App extends LitElement {
                 return html`<serial-panel></serial-panel>`
             case 'gps':
                 return elrsState.settings?.has_gps ? html`<gps-panel></gps-panel>` : null
+			// FEATURE:NOT IS_8285
+            case 'gyro':
+                return elrsState.gyro !== undefined || 1? html`<gyro-panel></gyro-panel>` : null
+            // /FEATURE:NOT IS_8285
             case 'voltage':
                 return elrsState.settings?.voltage_source_count > 0 ? html`<voltage-calibration-panel></voltage-calibration-panel>` : null
             // /FEATURE:NOT IS_TX
@@ -283,6 +293,20 @@ export class App extends LitElement {
             })
     }
 
+    // FEATURE:NOT IS_TX
+    // FEATURE:NOT IS_8285
+    gyroGroupLoaded = false
+    loadGyroGroup() {
+        if (this.gyroGroupLoaded) return Promise.resolve()
+        return showLoadingOverlay('Loading...')
+            .then(() => import('./page-groups/gyro-group.js'))
+            .finally(() => {
+                hideLoadingOverlay()
+                this.gyroGroupLoaded = true
+            })
+    }
+    // /FEATURE:NOT IS_8285
+    // /FEATURE:NOT IS_TX
     ensureLoadedForRoute(route) {
         if (['binding', 'options', 'wifi', 'update', 'connections', 'serial', 'gps', 'buttons', 'models'].includes(route)) {
             return this.loadGeneralGroup()
@@ -290,6 +314,13 @@ export class App extends LitElement {
         if (['hardware', 'voltage', 'cw', 'lr1121'].includes(route)) {
             return this.loadAdvancedGroup()
         }
+        // FEATURE:NOT IS_TX
+        // FEATURE:NOT IS_8285
+        if (['gyro'].includes(route)) {
+            return this.loadGyroGroup()
+        }
+        // /FEATURE:NOT IS_8285
+        // /FEATURE:NOT IS_TX
         return Promise.resolve()
     }
 

@@ -67,18 +67,6 @@ static char gyroStatusStr[30]; // Display Status + Version
 static char gyroIMUStatusStr[30]; // Display Gyro and Errors
 static char gyroIMUErrorStr[30];
 
-static const char gyroRxOrientationsHR[] = 
-    {"UART Up(X+);UART Dn(X-);Pins Up(Y+);Pins Dn(Y-);Lbl Up(Z+);Lbl Dn(Z-);WRONG;WRONG"};
-
-static const char gyroRxOrientationsRM[] = 
-    {"Pins Up(X+);Pins Dn(X-);V-Lbl Up(Y+);V-Lbl Dn(Y-);Lbl Up(Z+);Lbl Dn(Z-);WRONG;WRONG"};
-
-static const char *getRxOrientationOptions() 
-{
-  return OPT_HAS_GYRO_MPU6050?gyroRxOrientationsHR:gyroRxOrientationsRM;
-}
-
-
 #endif
 
 static selectionParameter luaSerialProtocol = {
@@ -597,14 +585,14 @@ static void luaparamGyroAHRS_LPF(propertiesCommon *item, uint8_t arg)
 static selectionParameter luaGyroOrientationH = {
     {"Level", CRSF_TEXT_SELECTION},
     6, // WRONG orintation
-    getRxOrientationOptions(),
+    STR_EMPTYSPACE,
     STR_EMPTYSPACE
 };
 
 static selectionParameter luaGyroOrientationV = {
     {"Nose down", CRSF_TEXT_SELECTION},
     6, // WRONG orintation
-    getRxOrientationOptions(),
+    STR_EMPTYSPACE,
     STR_EMPTYSPACE};
 
 //---------  Reset Commands ---------------------
@@ -1596,7 +1584,7 @@ static void luaparamMappingChannelLimitMin(propertiesCommon *item, uint8_t arg)
     const uint8_t ch = luaMappingChannelOut.properties.u.value - 1;
     rx_config_pwm_limits_t limits;
     limits.raw = gyroConfig->GetPwmChannelLimits(ch)->raw;
-    limits.val.min = luaMappingChannelLimitMax.properties.u.value;
+    limits.val.min = luaMappingChannelLimitMin.properties.u.value;
     gyroConfig->SetPwmChannelLimitsRaw(ch, limits.raw);
 }
 
@@ -1856,8 +1844,8 @@ void RXEndpoint::registerParameters()
             );
 
             // Update orientation Options now that we know what Gyro type do we have
-            setTextSelectionOptions(&luaGyroOrientationH, (char *)(OPT_HAS_GYRO_MPU6050 ? gyroRxOrientationsHR : gyroRxOrientationsRM));
-            setTextSelectionOptions(&luaGyroOrientationV, (char *)(OPT_HAS_GYRO_MPU6050 ? gyroRxOrientationsHR : gyroRxOrientationsRM));
+            setTextSelectionOptions(&luaGyroOrientationH, getGyroOrientationOptions());
+            setTextSelectionOptions(&luaGyroOrientationV, getGyroOrientationOptions());
 
             // ----- Gyro -> Settings - > Calibration -> Gyro Calibration
             registerParameter(&luaGyroCalibration, [this](propertiesCommon *item, uint8_t arg) { luaparamGyroCalibration(item, arg); }, luaGyroCalibrationFolder.common.id);
