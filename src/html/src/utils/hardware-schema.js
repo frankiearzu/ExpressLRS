@@ -1195,7 +1195,9 @@ const HARDWARE_SCHEMA = [
                     {value: 0, label: 'None'},
                     {value: 1, label: 'MP6050'},
                     {value: 2, label: 'LSM6DXX'},
-                    {value: 3, label: 'SC7U22'}
+                    {value: 3, label: 'SC7U22'},
+                    {value: 4, label: 'ICM42688P'},
+                    {value: 5, label: 'MPU6500'}
                 ], desc: 'Type of Gyro connected'
             },
             {
