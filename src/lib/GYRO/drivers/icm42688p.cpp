@@ -49,6 +49,11 @@ static void icm42688pConfig(IMU_Driver *driver, bool isI2C)
     driver->writeRegister(ICM42688P_REG_GYRO_CONFIG_STATIC3, 0x06);
     driver->writeRegister(ICM42688P_REG_GYRO_CONFIG_STATIC4, 0x24);
     driver->writeRegister(ICM42688P_REG_GYRO_CONFIG_STATIC5, (0x0A << 4) | 0x00);
+    if (isI2C)
+    {
+        // Disable I3C (I3C_EN=0, I3C_IBI_EN=0, I3C_SDR_EN=0; keep reserved bit 6 = 1)
+        driver->writeRegister(ICM42688P_REG_INTF_CONFIG6, 0x40);
+    }
 
     // Configure Accel Anti-Alias Filter (AAF) in Bank 2 (~258Hz 3dB BW, per Betaflight)
     icm42688pSetBank(driver, ICM42688P_BANK_2);
@@ -59,11 +64,13 @@ static void icm42688pConfig(IMU_Driver *driver, bool isI2C)
     // Return to Bank 0 for sensor & interrupt setup
     icm42688pSetBank(driver, ICM42688P_BANK_0);
 
-    // Gyro: +/-2000 dps, 1kHz ODR
-    driver->writeRegister(ICM42688P_REG_GYRO_CONFIG0, ICM42688P_GYRO_FS_2000DPS | ICM42688P_GYRO_ODR_1KHZ);
+    // Gyro: +/-2000 dps, 1kHz ODR (SPI) or 500Hz ODR (I2C)
+    const uint8_t gyroOdr = isI2C ? ICM42688P_GYRO_ODR_500HZ : ICM42688P_GYRO_ODR_1KHZ;
+    driver->writeRegister(ICM42688P_REG_GYRO_CONFIG0, ICM42688P_GYRO_FS_2000DPS | gyroOdr);
 
-    // Accel: +/-16G, 1kHz ODR
-    driver->writeRegister(ICM42688P_REG_ACCEL_CONFIG0, ICM42688P_ACCEL_FS_16G | ICM42688P_ACCEL_ODR_1KHZ);
+    // Accel: +/-16G, 1kHz ODR (SPI) or 500Hz ODR (I2C)
+    const uint8_t accelOdr = isI2C ? ICM42688P_ACCEL_ODR_500HZ : ICM42688P_ACCEL_ODR_1KHZ;
+    driver->writeRegister(ICM42688P_REG_ACCEL_CONFIG0, ICM42688P_ACCEL_FS_16G | accelOdr);
 
     // UI Low-Pass Filter bandwidth: ODR/10 (~100Hz) for both Gyro & Accel
     driver->writeRegister(ICM42688P_REG_GYRO_ACCEL_CONFIG0, ICM42688P_ACCEL_UI_FILT_BW_ODR_10 | ICM42688P_GYRO_UI_FILT_BW_ODR_10);
@@ -79,7 +86,7 @@ static void icm42688pConfig(IMU_Driver *driver, bool isI2C)
     delay(50);
 }
 
-static bool icm42688pInit(IMU_Driver *driver)
+static bool icm42688pInit(IMU_Driver *driver, uint16_t sampleRateHz)
 {
     bool found = false;
 
@@ -101,7 +108,7 @@ static bool icm42688pInit(IMU_Driver *driver)
 
     DBGLN("ICM42688P found!!");
 
-    driver->gyroSampleRate = 1000;
+    driver->gyroSampleRate = sampleRateHz;
     driver->period_us = (1000000 / driver->gyroSampleRate);
 
     driver->accScaleG = 16.0f / 32768.0f;
@@ -115,8 +122,9 @@ static bool icm42688pInit(IMU_Driver *driver)
 
 static bool icm42688pAccGyroDataReady(IMU_Driver *driver)
 {
-    uint8_t status = driver->readRegister(ICM42688P_REG_INT_STATUS);
-    return (status & ICM42688P_INT_STATUS_DATA_RDY) != 0;
+    uint8_t status = 0;
+    bool ok = driver->readRegister(ICM42688P_REG_INT_STATUS, &status, 1);
+    return ok && ((status & ICM42688P_INT_STATUS_DATA_RDY) != 0);
 }
 
 static bool icm42688pAccGyroRead(IMU_Driver *driver, int16_t *ax, int16_t *ay, int16_t *az, int16_t *gx, int16_t *gy, int16_t *gz)
@@ -170,7 +178,7 @@ bool IMU_ICM42688P_SPI::initialize()
     }
 
     DBGLN("Detecting ICM42688P (SPI)");
-    if (icm42688pInit(this))
+    if (icm42688pInit(this, 1000))
     {
         icm42688pConfig(this, false);
         // Switch to 10 MHz SPI clock for fast sensor data reads
@@ -232,14 +240,14 @@ bool IMU_ICM42688P_I2C::initialize()
 {
     IMU_Driver_I2C::initialize();
     wire->setClock(400000);
-    wire->setTimeOut(2);
+    wire->setTimeOut(10);
 
     const uint8_t addr[2] = {ICM42688P_I2C_ADDR_LOW, ICM42688P_I2C_ADDR_HIGH};
     for (uint8_t i = 0; i < 2; i++)
     {
         m_address = addr[i];
         DBGLN("Detecting ICM42688P (I2C) Addr=0x%x", m_address);
-        if (icm42688pInit(this))
+        if (icm42688pInit(this, 500))
         {
             icm42688pConfig(this, true);
             return true;
@@ -256,7 +264,9 @@ void IMU_ICM42688P_I2C::start()
 
 bool IMU_ICM42688P_I2C::isDataReady()
 {
-    return icm42688pAccGyroDataReady(this);
+    // The device produces data at the configured 500 Hz ODR.
+    // AHRS::tick() enforces period_us before calling this method.
+    return true;
 }
 
 bool IMU_ICM42688P_I2C::rawRead(int16_t *ax, int16_t *ay, int16_t *az, int16_t *gx, int16_t *gy, int16_t *gz)
