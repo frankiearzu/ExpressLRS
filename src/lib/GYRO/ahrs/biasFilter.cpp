@@ -1,3 +1,6 @@
+#include "targets.h"
+
+#if defined(PLATFORM_ESP32)
 /**
  * Adaptation From Fusion Bias Filter
  * by Seb Madgwick
@@ -6,7 +9,12 @@
 
 #include "biasFilter.h"
 #include "logging.h"
-#include <Arduino.h>
+#include <cmath>
+#include <cstdio>
+
+#ifndef M_PI
+#define M_PI 3.14159265358979323846
+#endif
 
 /**
  * @brief High-pass filter cutoff frequency in Hz.
@@ -90,3 +98,6 @@ VectorFloat BiasFilter::getOffsets()
 {
     return offset;
 }
+
+// if defined(PLATFORM_ESP32)
+#endif

@@ -1,3 +1,6 @@
+#include "targets.h"
+
+#if defined(PLATFORM_ESP32)
 /*
  * This file is part of Rotorflight.
  *
@@ -657,3 +660,6 @@ int32_t SimpleLowpassFilter::update(int32_t newVal)
     fp >>= beta;
     return fp >> fpShift;
 }
+
+// if defined(PLATFORM_ESP32)
+#endif
