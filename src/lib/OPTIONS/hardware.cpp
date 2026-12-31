@@ -167,7 +167,7 @@ typedef enum {
     X(HARDWARE_vtx_amp_vpd_100mW, "vtx_amp_vpd_100mW", ARRAY) \
     X(HARDWARE_vtx_amp_pwm_25mW, "vtx_amp_pwm_25mW", ARRAY) \
     X(HARDWARE_vtx_amp_pwm_100mW, "vtx_amp_pwm_100mW", ARRAY) \
-    X(HARDWARE_spi_sck, "spi_sck", INT) \        
+    X(HARDWARE_spi_sck, "spi_sck", INT) \
     X(HARDWARE_spi_mosi, "spi_mosi", INT) \
     X(HARDWARE_spi_miso, "spi_miso", INT) \
     X(HARDWARE_gyro_type, "gyro_type", INT) \
@@ -240,6 +240,9 @@ static void hardware_ClearAllFields()
                 break;
             case COUNT:
                 hardware[field.position].int_value = 0;
+                break;
+            case STRING:
+                hardware[field.position].string_value = "";
                 break;
         }
     }

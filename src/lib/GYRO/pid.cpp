@@ -1,6 +1,8 @@
+#include "targets.h"
+
+#if defined(PLATFORM_ESP32)
 #include "pid.h"
 
-#include "targets.h"
 #include "logging.h"
 
 PID::PID(const float max, const float min, const float Kp, const float Ki, const float Kd)
@@ -103,4 +105,7 @@ void PID::debug(const char *header) const
     DBGLN("%s Setpoint: %f PV: %f I:%f D:%f Error: %f Out: %f",
         header, setpoint, pv, Iout, Dout, error, output);
 }
+#endif
+
+// if defined(PLATFORM_ESP32)
 #endif
